@@ -1026,6 +1026,40 @@ function paintGuildAvatar(node, profile) {
     img.src = url;
   }
 }
+let savingGuildIcon = false;
+async function downloadGuildIcon(profile) {
+  if (savingGuildIcon) return;
+  savingGuildIcon = true;
+  $('#downloadGuildIcon').disabled = true;
+  const format = profile.icon.startsWith('a_') ? 'webp' : 'png',
+    type = `image/${format}`,
+    filename = `discord-server-${profile.id}.${format}`;
+  try {
+    const handle = await window.showSaveFilePicker?.({
+      suggestedName: filename,
+      types: [{ accept: { [type]: [`.${format}`] } }],
+    });
+    const query = new URLSearchParams({ guildId: profile.id, icon: profile.icon });
+    const response = await fetch('/api/server-icon?' + query, {
+      headers: { 'X-Cortex-Key': apiKey },
+    });
+    if (!response.ok) throw new Error('Server icon download failed');
+    const image = await response.blob();
+    if (handle) {
+      await image.stream().pipeTo(await handle.createWritable());
+      toast(window.CortexI18n.text('server_profile.icon_saved'), 'success');
+    } else {
+      downloadBlob(image, filename);
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError')
+      toast(window.CortexI18n.text('server_profile.icon_download_failed'), 'error');
+  } finally {
+    savingGuildIcon = false;
+    const control = $('#downloadGuildIcon');
+    if (control) control.disabled = false;
+  }
+}
 function renderGuildProfile() {
   const inv = inventory(),
     profile = inv?.guildProfile;
@@ -1036,7 +1070,16 @@ function renderGuildProfile() {
   if (model.editor?.kind !== 'guild' || model.editor.item?.id !== profile.id)
     setEditor('guild', profile);
   const e = model.editor,
-    disabled = !!profile.readOnlyReason || busy();
+    disabled = !!profile.readOnlyReason || busy(),
+    iconAction = profile.iconURL
+      ? button(
+          window.CortexI18n.text('server_profile.download_icon'),
+          'downloadGuildIcon',
+          'btn-ghost btn-small',
+          'download',
+          savingGuildIcon,
+        )
+      : '<span class="guild-profile-badge">صورة بديلة من أحرف الاسم</span>';
   $('#main').innerHTML =
     heading(
       'هوية سيرفرك، بطابعك',
@@ -1044,8 +1087,10 @@ function renderGuildProfile() {
       'SERVER PROFILE',
       button('تحديث', 'refreshGuildProfile', 'btn-ghost', 'refresh', busy()),
     ) +
-    `<section class="panel guild-profile-panel"><div class="guild-profile-cover"><span class="guild-profile-avatar" id="profileAvatar"></span><div><h2 id="guildNamePreview" translate="no">${esc(e.values.name)}</h2><code>${esc(profile.id)}</code></div><span class="guild-profile-badge">${profile.iconURL ? 'صورة السيرفر من Discord' : 'صورة بديلة من أحرف الاسم'}</span></div><div class="panel-body">${profile.readOnlyReason ? `<div class="notice yellow">${icon('lock')}<div>${esc(profile.readOnlyReason)}</div></div>` : ''}${model.state.error ? `<div class="notice yellow" role="alert"><div>${esc(model.state.error)}</div></div>` : ''}<div class="field"><label for="editName">اسم السيرفر</label><input id="editName" type="text" minlength="2" maxlength="100" value="${esc(e.values.name)}" ${disabled ? 'disabled' : ''}><span class="field-help">من حرفين إلى 100 حرف. الاسم الجديد يظهر لكل أعضاء السيرفر بعد التأكيد.</span></div><div class="notice">${icon('eye')}<div><strong>التعديل يبدأ بمعاينة</strong>ستراجع الاسم الحالي والجديد قبل تأكيد الحفظ.</div></div>${e.approval ? `<div class="review-box" id="editReview"><h3>تمت معاينة التعديل</h3><div class="review-summary">${esc(e.approval.summary)}</div></div>` : ''}</div><div class="inspector-footer"><span class="save-note" id="draftStatus">${profile.readOnlyReason ? 'هذه البيانات للعرض فقط' : model.state.demo ? 'وضع العرض · الحفظ الحقيقي معطّل' : 'مسودة محلية · راجع التعديل قبل الحفظ'}</span><div class="editor-actions">${button('معاينة التعديل', 'reviewEdit', 'btn-ghost', 'eye', disabled)}${button('حفظ التغيير', 'applyEdit', 'btn-primary', 'check', disabled || !e.approval || model.state.demo)}</div></div></section>`;
+    `<section class="panel guild-profile-panel"><div class="guild-profile-cover"><span class="guild-profile-avatar" id="profileAvatar"></span><div><h2 id="guildNamePreview" translate="no">${esc(e.values.name)}</h2><code>${esc(profile.id)}</code></div>${iconAction}</div><div class="panel-body">${profile.readOnlyReason ? `<div class="notice yellow">${icon('lock')}<div>${esc(profile.readOnlyReason)}</div></div>` : ''}${model.state.error ? `<div class="notice yellow" role="alert"><div>${esc(model.state.error)}</div></div>` : ''}<div class="field"><label for="editName">اسم السيرفر</label><input id="editName" type="text" minlength="2" maxlength="100" value="${esc(e.values.name)}" ${disabled ? 'disabled' : ''}><span class="field-help">من حرفين إلى 100 حرف. الاسم الجديد يظهر لكل أعضاء السيرفر بعد التأكيد.</span></div><div class="notice">${icon('eye')}<div><strong>التعديل يبدأ بمعاينة</strong>ستراجع الاسم الحالي والجديد قبل تأكيد الحفظ.</div></div>${e.approval ? `<div class="review-box" id="editReview"><h3>تمت معاينة التعديل</h3><div class="review-summary">${esc(e.approval.summary)}</div></div>` : ''}</div><div class="inspector-footer"><span class="save-note" id="draftStatus">${profile.readOnlyReason ? 'هذه البيانات للعرض فقط' : model.state.demo ? 'وضع العرض · الحفظ الحقيقي معطّل' : 'مسودة محلية · راجع التعديل قبل الحفظ'}</span><div class="editor-actions">${button('معاينة التعديل', 'reviewEdit', 'btn-ghost', 'eye', disabled)}${button('حفظ التغيير', 'applyEdit', 'btn-primary', 'check', disabled || !e.approval || model.state.demo)}</div></div></section>`;
   paintGuildAvatar($('#profileAvatar'), profile);
+  const download = $('#downloadGuildIcon');
+  if (download) download.onclick = () => downloadGuildIcon(profile);
   $('#refreshGuildProfile').onclick = () => action('inventory');
   bindInspector();
   $('#editName').addEventListener('input', () => {
@@ -2454,8 +2499,10 @@ function formatReport(text) {
     .join('');
 }
 function downloadText(text, filename) {
-  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' }),
-    url = URL.createObjectURL(blob),
+  downloadBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), filename);
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob),
     a = document.createElement('a');
   a.href = url;
   a.download = filename;
@@ -2703,6 +2750,9 @@ window.addEventListener('pagehide', () => {
 });
 window.addEventListener('cortex-language-changed', () => {
   updateChrome();
+  const downloadLabel = $('#downloadGuildIcon span');
+  if (downloadLabel)
+    downloadLabel.textContent = window.CortexI18n.text('server_profile.download_icon');
   requestAnimationFrame(fitEntityLayout);
 });
 window.addEventListener('resize', fitEntityLayout);

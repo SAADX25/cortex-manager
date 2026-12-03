@@ -15,6 +15,7 @@ function files(directory) {
     );
 }
 const sources = ['src', 'desktop/web', 'scripts', 'test']
+  .filter((directory) => fs.existsSync(path.join(root, directory)))
   .flatMap(files)
   .filter((file) => /\.(mjs|js)$/.test(file));
 for (const file of sources) {

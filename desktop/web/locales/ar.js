@@ -1,6 +1,9 @@
 'use strict';
 window.CortexLocales ??= {};
 window.CortexLocales.ar = Object.freeze({
+  'server_profile.download_icon': 'تنزيل صورة السيرفر',
+  'server_profile.icon_saved': 'تم حفظ صورة السيرفر على جهازك.',
+  'server_profile.icon_download_failed': 'تعذّر تنزيل صورة السيرفر. جرّب مرة ثانية.',
   'tickets.status_title': 'حالات التذكرة واسم المسؤول',
   'tickets.status_preview': 'شرح شكل البطاقة في Discord',
   'tickets.status_help':

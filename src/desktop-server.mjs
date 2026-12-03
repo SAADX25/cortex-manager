@@ -30,7 +30,7 @@ import { CATEGORIES, ROLES } from './design.mjs';
 import { P, bits } from './permissions.mjs';
 import { CONFIRMATION } from './safety.mjs';
 import { plan, renderPreview } from './plan.mjs';
-import { prepareEdit, editSummary } from './editor.mjs';
+import { prepareEdit, editSummary, guildIconURL } from './editor.mjs';
 import { createServerProfileStore } from './server-profiles.mjs';
 import { createCredentialStore } from './credentials.mjs';
 import { prepareMessage, messagePreview } from './messages.mjs';
@@ -298,6 +298,7 @@ export async function createDesktopServer({
   startupTimeoutMs = 120000,
   port = 0,
   socialFetch = fetch,
+  guildIconFetch = fetch,
 } = {}) {
   root = path.resolve(root);
   const preferencesFile = path.join(
@@ -1045,6 +1046,50 @@ export async function createDesktopServer({
         )
           return send(401, { error: 'جلسة محلية غير صالحة.' });
         lastSeen = Date.now();
+        if (url.pathname === '/api/server-icon' && req.method === 'GET') {
+          const profile = state.diagnostics?.inventory?.guildProfile;
+          if (
+            !profile ||
+            profile.id !== url.searchParams.get('guildId') ||
+            profile.icon !== url.searchParams.get('icon')
+          )
+            return send(404, { error: 'صورة السيرفر غير متاحة.' });
+          const iconURL = guildIconURL(profile, { download: true });
+          if (!iconURL) return send(404, { error: 'صورة السيرفر غير متاحة.' });
+          const format = profile.icon.startsWith('a_') ? 'webp' : 'png';
+          const type = `image/${format}`;
+          try {
+            const image = await guildIconFetch(iconURL, {
+              redirect: 'error',
+              signal: AbortSignal.timeout(15000),
+            });
+            const limit = 20 * 1024 * 1024;
+            if (
+              !image.ok ||
+              !image.body ||
+              image.headers.get('content-type')?.split(';')[0] !== type ||
+              Number(image.headers.get('content-length')) > limit
+            ) {
+              await image.body?.cancel();
+              throw new Error('Invalid icon response');
+            }
+            const chunks = [];
+            let size = 0;
+            for await (const chunk of image.body) {
+              size += chunk.byteLength;
+              if (size > limit) throw new Error('Icon exceeds download limit');
+              chunks.push(chunk);
+            }
+            if (!size) throw new Error('Empty icon response');
+            res.setHeader(
+              'Content-Disposition',
+              `attachment; filename="discord-server-${profile.id}.${format}"`,
+            );
+            return send(200, Buffer.concat(chunks, size), type);
+          } catch {
+            return send(502, { error: 'تعذّر تنزيل صورة السيرفر من Discord.' });
+          }
+        }
         if (url.pathname === '/api/deployment' && req.method === 'GET')
           return send(200, deploymentStatus({ root, demo }));
         if (url.pathname === '/api/deployment/download' && req.method === 'GET') {

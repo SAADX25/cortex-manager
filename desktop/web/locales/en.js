@@ -1,6 +1,9 @@
 'use strict';
 window.CortexLocales ??= {};
 window.CortexLocales.en = Object.freeze({
+  'server_profile.download_icon': 'Download server icon',
+  'server_profile.icon_saved': 'Server icon saved to your device.',
+  'server_profile.icon_download_failed': 'Could not download the server icon. Please try again.',
   'tickets.status_title': 'Ticket status and assigned staff',
   'tickets.status_preview': 'Discord card appearance guide',
   'tickets.status_help':

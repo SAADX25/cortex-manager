@@ -23,7 +23,7 @@ Cortex Manager has two independent runtimes: a Windows administration app and a 
 | `src/hosted-bot.mjs`                                          | Hosted process startup, polling lifecycle and shutdown                                   |
 | `src/social-*.mjs`, `instagram-rss.mjs`, `youtube-source.mjs` | Feed validation, provider reads, deduplication, manual links and hosted export           |
 | `src/welcome-*.mjs`                                           | Membership messages, image rendering, background library and durable deduplication       |
-| `test/`                                                       | Behavioral tests with mocked Discord and temporary local storage                         |
+| `test/` _(local only)_                                        | Local behavioral tests with mocked Discord (excluded from GitHub via `.gitignore`)       |
 | `scripts/check.mjs`                                           | Offline syntax and localization checks                                                   |
 | `out/`                                                        | Ignored generated files and private local application state                              |
 

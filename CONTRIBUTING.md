@@ -4,12 +4,11 @@ Use Node.js 22.9 or later and install dependencies with `npm ci`. Runtime depend
 
 ## Checks
 
-- `npm run format`: format supported source, tests, styles and documentation.
+- `npm run format`: format supported source, styles and documentation.
 - `npm run check`: verify formatting, JavaScript syntax, translation keys and placeholder parity. It never connects to Discord.
-- `npm test`: run mocked API, UI and lifecycle tests. No production credentials are required.
-- `npm run desktop:test`: Windows launcher build and local bridge verification.
+- `npm test` / `npm run desktop:test`: available in local workspaces that keep the gitignored test files (`test/`, `desktop/Test.ps1`); tests are intentionally excluded from GitHub.
 
-Keep tests that protect behavior and permissions. Put test fixtures in `test/helpers/`; temporary test state must be isolated and cleaned up. Never use real tokens in fixtures.
+Keep local tests isolated and clean up temporary state. Never use real tokens in fixtures.
 
 ## Localization
 

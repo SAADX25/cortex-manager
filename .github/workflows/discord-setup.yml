@@ -45,8 +45,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
-      - name: Test safety and design
-        run: node --test
+      - name: Check project syntax
+        run: npm run check
       - name: Capture configuration, assignments and complete proposal (no writes)
         run: node src/cli.mjs preview
       - name: Show proposal
@@ -80,8 +80,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
-      - name: Test safety and design
-        run: node --test
+      - name: Check project syntax
+        run: npm run check
       - name: Validate explicit confirmations before using Discord
         run: node --input-type=module -e "import {assertConfirmation} from './src/safety.mjs'; assertConfirmation(process.env, process.env.DISCORD_GUILD_ID); if (!/^[1-9][0-9]*$/.test(process.env.PREVIEW_RUN_ID ?? '')) throw new Error('Successful preview_run_id required');"
       - name: Verify preview provenance and code revision

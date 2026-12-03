@@ -6,7 +6,7 @@ The project now also includes a local Arabic Windows app: `Start-Cortex-Manager.
 
 Version 6 replaces the normal WinForms interface with `desktop/web/`, rendered by installed Microsoft Edge in an application window. It includes full-color emoji, crisp SVG icons, a modern Arabic layout, searchable live channel/category and role views, role colors, property/permission inspectors, drafts, before/after review and independently confirmed saves. `src/desktop-server.mjs` is an authenticated loopback-only bridge to fresh existing worker processes. Tokens use session memory and worker stdin, with optional Windows DPAPI encryption for explicitly saved connection details. Restored tokens never return to the browser, and connecting remains manual. Reports belong to the current session. Demo mode uses labeled simulated data and disables live mutations. The single supported launcher is now `CortexManager.exe` in the project root; the command launcher builds/opens it.
 
-The editor retains its existing protection, live/source freshness checks, unknown permissions and member overwrites; it has no individual deletion or member mutation routes. The manual Windows build workflow packages the app and runs mocked tests without a Discord token. Source changes and UI testing do not execute a destructive rebuild.
+The editor retains its existing protection, live/source freshness checks, unknown permissions and member overwrites; it has no individual deletion or member mutation routes. The manual Windows build workflow packages the app and runs offline checks without a Discord token. Source changes do not execute a destructive rebuild.
 
 These are local proposed changes to the existing cortex-manager project. No live Discord preview, rebuild, role change or deletion has been run, and no code has been pushed to GitHub. Actual deletion IDs/counts and member migrations require a separate live read-only preview after code review.
 
@@ -121,7 +121,6 @@ Public community section.
 | src/permissions.mjs                 | Private staff/VIP access, Discord-protected roles and permission caps          |
 | src/cli.mjs                         | Separate preview approval and rebuild verification                             |
 | .github/workflows/discord-setup.yml | Separate manual jobs, preview artifact validation and reports                  |
-| test/\*.test.mjs                    | Simulated API and rebuild safety scenarios                                     |
 
 ## Review and execution
 

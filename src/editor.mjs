@@ -40,10 +40,12 @@ const roleFields = (r) => ({
   tags: r.tags ?? {},
 });
 const guildFields = (g) => ({ id: g.id, name: g.name, icon: g.icon ?? null });
-export const guildIconURL = (g) =>
-  /^\d{16,22}$/.test(g.id) && /^(?:a_)?[a-f0-9]{32}$/.test(g.icon ?? '')
-    ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128`
-    : null;
+export function guildIconURL(g, { download = false } = {}) {
+  if (!/^\d{16,22}$/.test(g.id) || !/^(?:a_)?[a-f0-9]{32}$/.test(g.icon ?? '')) return null;
+  const base = `https://cdn.discordapp.com/icons/${g.id}/${g.icon}`;
+  if (!download) return `${base}.png?size=128`;
+  return g.icon.startsWith('a_') ? `${base}.webp?size=1024&animated=true` : `${base}.png?size=1024`;
+}
 const channelFields = (c) => ({
   id: c.id,
   name: c.name,

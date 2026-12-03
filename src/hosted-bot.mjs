@@ -9,6 +9,7 @@ process.on('unhandledRejection', (reason) => {
 
 import fs from 'node:fs';
 import path from 'node:path';
+import util from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -30,6 +31,30 @@ export function hostedStartupDiagnostic(error) {
     ? error.startupCode
     : 'STARTUP_FAILED';
   return { component: 'startup', status: 'error', code, message: STARTUP_ERRORS[code] };
+}
+
+export function loadHostedEnv({
+  root = fileURLToPath(new URL('../', import.meta.url)),
+  env = process.env,
+  log = (event) => process.stdout.write(JSON.stringify(event) + '\n'),
+} = {}) {
+  const file = path.join(root, '.env');
+  if (!fs.existsSync(file) || typeof util.parseEnv !== 'function') return false;
+  try {
+    const parsed = util.parseEnv(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof env[key] !== 'string' || !env[key].trim()) env[key] = value;
+    }
+    return true;
+  } catch (error) {
+    log({
+      component: 'startup',
+      status: 'warning',
+      code: 'ENV_FILE_UNREADABLE',
+      errorCode: error?.code ?? null,
+    });
+    return false;
+  }
 }
 
 export async function startHostedBot({
@@ -400,6 +425,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   async function boot() {
     try {
+      loadHostedEnv();
       bot = await startHostedBot({ onFatal: retry });
       if (stopping) await bot.stop();
     } catch (error) {

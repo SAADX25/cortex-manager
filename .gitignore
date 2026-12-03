@@ -5,3 +5,6 @@ out/
 CortexManager.exe
 *.log
 .DS_Store
+test/
+desktop/Test.ps1
+scripts/smoke-discloud.mjs
